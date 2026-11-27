@@ -220,3 +220,37 @@ ctx.slots.inject('settings.section', function* () {
 - ❌ 不要用 stdin 给 Electron 传指令（坑 3）。
 - ❌ 不要在贴地分支里清 `restSince`（坑 9）。
 - ❌ 不要一把 `Stop-Process` 掉所有 `powershell` 进程（会连带影响宿主自己的子进程；要停监视器就停插件，或按命令行精确匹配 `windowwatch.ps1`）。
+
+---
+
+## 九、发布与分发（2026-11-27 起）
+
+| 渠道 | 地址 |
+|---|---|
+| GitHub | https://github.com/HaloSunQAQ/dsh-pet-split （public，`main`，标签 `v0.4.0`，已有 Release） |
+| npm | `dsh-pet-split@0.4.0`（`registry.npmjs.org`，MIT，无构建脚本） |
+| 插件市场索引 | `https://cdn.jsdelivr.net/gh/halosunqaq/dsh-pet-split@main/index.json`（备用 raw 直链） |
+| 社区目录 | 待提 PR 到 `awesome-dsh-plugin`（仓库需满 1 天，见下） |
+
+### 发新版本
+
+1. 改 `package.json` 的 `version`，`git commit`，打标签 `vX.Y.Z` 并推送。
+2. `npm stage publish --access public` 拿到 stage id；等 `npm stage list --json` 里该条状态从 `validating` 变成 `staged`。
+3. `npx --yes npm@latest stage approve <stage-id>`（本机 npm 11.16 的 `stage approve` 会 404，必须用 12.x）；2FA 走浏览器/OTP。
+4. 判据：`npm view dsh-pet-split version` 有值，且 `dist.tarball` 能下载、sha1 与本机 `npm pack` 一致。
+5. 更新仓库根的 `index.json`：新增版本条目（`source.type` 用 `npm`，`publishTimestamp` 填 Unix 秒），提交推送。jsDelivr 缓存在 10 分钟左右。
+
+### 收录到社区目录
+
+`awesome-dsh-plugin`（25.7k star，CC0）的事实入口——它的索引被 dshmarket 等多个市场镜像。投稿就是一个文件 `data/plugins/halosunqaq__dsh-pet-split.yml`：
+
+```yaml
+url: https://github.com/halosunqaq/dsh-pet-split
+name: halosunqaq/dsh-pet-split
+category: fun
+description:
+  en: Makes the dsh-pet desktop pet split phantom copies each time it bounces off a screen edge; the copies fade out once they rest.
+  zh: 撞墙反弹时把 dsh-pet 桌宠分裂出幻影分身，停弹后慢慢散去。
+```
+
+硬门槛：仓库创建满 1 天（CI 自动查）、`package.json` 声明 `dsh.bundle`、仓库带 `dsh-plugin` 话题、描述属实且无营销词。仓库已被收录过的条目不要再改别人的。
