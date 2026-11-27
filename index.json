@@ -38,9 +38,7 @@
           "version": "0.4.0",
           "publishTimestamp": 1795785069,
           "source": {
-            "type": "git",
-            "url": "https://github.com/halosunqaq/dsh-pet-split",
-            "commit": "b3b9a5e100d6a6671f0a9aa7af1a2726b4b5ca32"
+            "type": "npm"
           },
           "engines": {
             "dsh": ">=0.2.0 <0.3.0-0 || >=0.2.3-alpha.0 <0.3.0-0"

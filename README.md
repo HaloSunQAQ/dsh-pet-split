@@ -32,7 +32,15 @@ jsDelivr 不通时用：
 https://raw.githubusercontent.com/halosunqaq/dsh-pet-split/main/index.json
 ```
 
-索引里的版本固定到具体 commit，安装前可以在确认框里核对来源。
+索引里的版本指向 npm 上的精确版本号，安装前可以在确认框里核对来源。
+
+### 从 npm 安装（最省事）
+
+```sh
+dsh plugin --profile desktop add dsh-pet-split
+```
+
+预构建包，安装时不会再触发 pnpm 的构建脚本授权。
 
 ### 从源码安装
 
