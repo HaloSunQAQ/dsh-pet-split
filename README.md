@@ -100,7 +100,7 @@ dsh plugin --profile desktop add "git+https://github.com/halosunqaq/dsh-pet-spli
 
 ## 开发
 
-目录与实现细节见 [HANDOFF.md](HANDOFF.md) 和 [docs/DETAIL.md](docs/DETAIL.md)。
+目录与实现细节见 [HANDOFF.md](https://github.com/halosunqaq/dsh-pet-split/blob/main/HANDOFF.md) 和 [docs/DETAIL.md](https://github.com/halosunqaq/dsh-pet-split/blob/main/docs/DETAIL.md)。
 两套渲染（`runtime/overlay.js` 桌面 canvas、`client.js` 网页 canvas）是**故意分开**的，改一端不会炸另一端。
 
 ## English
