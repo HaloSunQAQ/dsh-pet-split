@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <title>dsh-pet-split shadow layer</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        width: 100%;
+        height: 100%;
+        background: transparent;
+        overflow: hidden;
+        user-select: none;
+        cursor: default;
+      }
+      canvas {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+      }
+      #clip {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 2px;
+        height: 2px;
+        opacity: 0.01;
+        pointer-events: none;
+      }
+    </style>
+  </head>
+  <body>
+    <video id="clip" muted loop playsinline preload="auto"></video>
+    <canvas id="stage"></canvas>
+    <script src="./overlay.js"></script>
+  </body>
+</html>

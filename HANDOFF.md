@@ -1,0 +1,222 @@
+# 交接：dsh-pet-split（小肥鱼分裂）
+
+> 给新工作区 / 下一位接手者的说明。读完这份再动代码，能省掉这次踩过的所有坑。
+> 最后更新：2026-11-27（插件版本 0.4.0，设置页已上线并实测可用）
+
+---
+
+## 一、这是什么
+
+给 DSH 的桌宠插件 `dsh-pet`（吃白饭的大肥鱼/蓝毛女仆）加一个纯外部机制：
+
+**小肥鱼撞墙反弹时分裂出幻影分身，分身在反弹里继续裂，停稳后慢慢散去。**
+
+硬约束：**不修改 dsh-pet 的任何文件**（它靠 npm 更新），不往它的进程里注入代码。所以整套实现是"从外部观测 + 自己渲染"。
+
+当前实测状态：
+
+| 能力 | 状态 |
+|---|---|
+| 桌面宠物分裂（Electron 窗口里的那只） | ✅ 用户确认可用 |
+| 网页宠物分裂（DSH 页面里的那只） | ✅ 可用，需重启一次 DSH 加载客户端模块 |
+| 随机动作（从 dsh-pet 的 webm 里抽） | ✅ |
+| 停稳后消散（5s 后 1.2s 淡出） | ✅ |
+| 设置页（侧边栏分区：大小/数量/节奏/动作池） | ✅ 滑块保存与重抽都已实测 |
+| 侧边栏图标（换成鱼形） | ❌ 未做，目前是默认图标 |
+
+---
+
+## 二、架构（两条完全不同的链路）
+
+```
+桌面宠物（Electron 透明窗，dsh-pet 自己的进程）
+   │  每帧 setBounds 移动窗口
+   ▼
+runtime/windowwatch.ps1  ──(C# user32, 16ms/帧, stdout JSON)──►  index.js（宿主）
+   │                                                                │ 方向反转+位移+速度 判反弹
+   │                                                                ▼
+   │                                                    Windows 命名管道（NDJSON）
+   │                                                                ▼
+   └──────────────────────────────────────── runtime/main.js（Electron 主进程）
+                                                                    │ IPC
+                                                                    ▼
+                                                      runtime/overlay.js（每屏一个透明覆盖窗口，
+                                                                        一块 canvas 画所有分身）
+
+网页宠物（DSH 页面 DOM 里的 .dsh-pet-root）
+   │  client.js：Cordis 客户端模块，每帧读 getBoundingClientRect
+   ▼
+   同样一套反弹判定 + 页面内 canvas 画分身（素材拿不到就画手绘小鱼）
+```
+
+**为什么两端不共用一套**：桌面壳用 `dsh-app://` 自定义协议加载自己的本地 HTML，`webServer.tapIndex` 注入对桌面应用**完全无效**（这是花了很久才确认的），所以网页端只能走 Cordis 客户端模块（`client.js`）；桌面端则必须走独立的 Electron 覆盖层。
+
+---
+
+## 三、文件清单
+
+| 文件 | 职责 | 改动代价 |
+|---|---|---|
+| `index.js` | 宿主插件：反弹判定、子进程管理、HTTP 路由（clips/tuning/ping）、设置页数据读写 | 在插件页**关再开**即生效 |
+| `client.js` | 浏览器半侧：网页宠物观测 + 分身渲染 + **设置页 UI** | **必须重启 DSH**（客户端模块有缓存） |
+| `runtime/main.js` | 影子层 Electron 主进程：每屏一个透明覆盖窗口、管道通信 | 关再开即生效 |
+| `runtime/overlay.js` | 桌面分身物理与渲染（canvas + 共享 video 池） | 关再开即生效 |
+| `runtime/preload.js` | overlay 的三条只读通道 | 同上 |
+| `runtime/windowwatch.ps1` | C# 窗口位置流（user32 EnumWindows/GetWindowRect，16ms） | 关再开即生效 |
+| `runtime/web.js` | 浏览器场景用的注入脚本（桌面应用里用不到，保留给纯浏览器访问） | 刷新页面即生效 |
+| `runtime/package.json` | 让 runtime 目录按 CommonJS 解析（否则 Electron 入口会被当成 ESM 报 `require is not defined`） | — |
+| `docs/DETAIL.md` | 插件详情页正文（DSH 插件页展示） | 无需重载 |
+
+---
+
+## 四、必须知道的坑（按踩坑顺序）
+
+### 1. DSH 会话里 `ELECTRON_RUN_AS_NODE=1`
+`spawn(electron.exe)` 会被当成 Node 跑，报 `Cannot find module 'electron'`。
+→ `index.js` 的 `childEnv()` 里删除该变量。**注意设成 `"0"` 也无效**，必须 delete。
+
+### 2. Windows PowerShell 5.1 只按 ANSI 读无 BOM 的文件
+`windowwatch.ps1` 里有中文就解析失败（`UnexpectedToken`）。
+→ 该脚本**已改成纯 ASCII**，别往里加中文。`runtime/package.json` 之外的 `.ps1` 一律注意。
+
+### 3. Electron 主进程的 stdin 在 Windows GUI 下立即 EOF
+用 stdin 传指令会导致影子层一就绪就退出。
+→ 改成**宿主监听命名管道、Electron 主动连接**（`index.js` 的 `pipeServer` + `main.js` 的 `connectPipe`）。
+
+### 4. dsh-pet 的 `GET /pose` 不能用
+它只在"变化时推 + 节流 **400ms**"，位置太粗，测不出反弹。
+→ 桌面端改用窗口位置流（16ms）；网页端改读 DOM 几何。
+
+### 5. `petApi7340.pose.readPose()` 读不到网页宠物
+该服务只在 dsh-pet 的宠物卡片注册了读法时才有值，实测返回 `null`。
+→ 网页端直接读 `.dsh-pet-root` 的 `getBoundingClientRect()`。
+
+### 6. 桌面壳不经过 webServer 的 HTML 渲染
+`ctx.webServer.tapIndex()` 注入的脚本在桌面应用里**永远不执行**（用"标题探针"验证过：服务端 HTML 有内联脚本、页面标题没变）。
+→ 网页端只能靠 `client.js`（boot 清单加载）。`index.js` 里那段 tapIndex 代码保留只为纯浏览器场景。
+
+### 7. client 模块有缓存：改 `client.js` 必须重启 DSH
+同一个文件改内容，刷新页面仍会加载旧代码（对比过日志 tag）。
+→ 改完 `client.js` 后：**重启 DSH**（关掉重开最稳），必要时清缓存：
+
+```powershell
+Remove-Item "$env:APPDATA\@deepseek-ai\dsh-desktop\Cache","$env:APPDATA\@deepseek-ai\dsh-desktop\Code Cache" -Recurse -Force -ErrorAction SilentlyContinue
+```
+
+### 8. 桌面与网页的尺寸基准不同
+桌面是"宠物**窗口**宽"（616 DIP），网页是"宠物**根节点**宽"（462 CSS px）。
+用同一个系数网页分身会小一圈。当前：`desktopScale 0.42` / `webScale 0.8`（0.8 是用户肉眼校准的结果，不是算出来的）。
+
+### 9. 贴地时不能每帧清静止计时
+重力每帧把 y 微微推过地面 → 每帧都进"贴地"分支 → 无条件 `restSince = 0` 导致**永远不消散**（用户报的"原地一直做动作不消失"就是这个）。
+→ 贴地分支不清计时，静止判定用"位移 + 速度"双条件。`overlay.js` 和 `client.js` 两处都要一致。
+
+### 10. 只清 `Cache` 不一定够
+DSH 桌面应用的用户数据在 `%APPDATA%\@deepseek-ai\dsh-desktop\`（不是 `%APPDATA%\DeepSeek Harness`）。
+
+---
+
+## 五、日常操作
+
+### 安装 / 重装
+
+本地开发以 **link 方式**装进 `desktop` profile：
+
+```
+plugin_manager install_bundle  target: <本仓库绝对路径>
+```
+
+发布后也可以走市场索引或 Git：
+
+```
+dsh plugin --profile desktop add "git+https://github.com/halosunqaq/dsh-pet-split.git#v0.4.0"
+```
+
+改 `package.json`（exports / dsh.client 等）后需要 `remove_bundle` + 重新 `install_bundle`，否则宿主读不到新声明。
+
+### 改完代码怎么生效
+
+| 改了什么 | 生效方式 |
+|---|---|
+| `index.js`、`runtime/*`（不含 client.js） | 插件页关再开（等价于 `set_plugin` false→true） |
+| `client.js`（网页端 + 设置页） | **重启 DSH** |
+| `runtime/web.js` | 刷新页面 |
+| `tuning.json` | 网页端 30 秒内自动；桌面端关再开插件 |
+
+### 调参
+
+**设置页（推荐）**：设置 → 「小肥鱼分裂」，滑块即改即存：
+桌面大小、网页大小、绝对宽度（>0 时两端统一）、同屏上限、每次分裂只数、消散延迟、淡出时长、重抽动作池、恢复默认。
+
+**文件**：`C:\Users\user\.dsh\dsh-pet-split\tuning.json`
+
+```json
+{ "desktopScale": 0.42, "webScale": 0.8, "absoluteWidth": 0,
+  "maxFish": 14, "spawnPerBounce": 2, "restDelayMs": 5000, "fadeMs": 1200 }
+```
+
+### 日志（排错只看这一份）
+
+`C:\Users\user\.dsh\dsh-pet-split\log.txt`
+
+关键行与含义：
+
+- `自检：页面 HTML … 注入脚本…` — 服务端 HTML 注入状态（桌面应用无意义，见坑 6）
+- `page.js 被请求` — 只有浏览器访问时会走
+- `网页端ping: loaded / clips / found-pet-root / first-hit` — 网页端健康度
+- `反弹触发 spawn：v=(…), px=…` — 桌面端判定到一次撞墙
+- `设置页保存：{…}` / `动作池重抽：…` — 设置页动作
+- `影子层就绪，覆盖 N 块显示器` — 覆盖层起来了
+
+### 彻底重置
+
+1. 插件页关掉插件（会自动杀掉影子层与监视器进程，已实测会清理干净）
+2. 删 `C:\Users\user\.dsh\dsh-pet-split\`（日志 + tuning.json）
+3. 重新开插件
+
+---
+
+## 六、关键实现细节（改代码前必读）
+
+### 反弹判定（`index.js` 的 `BounceTracker`）
+窗口中心轨迹 → 速度 = 位移/时间 → 两轴独立检测：**方向反转 + 同向累计位移 > 60 物理像素 + 速度 > 600 物理像素/s + 180ms 冷却**。
+一次跳变不算（必须反向，这是有意的，滤掉拖拽抖动与漫游）。
+
+### 分身物理（`overlay.js` / `client.js`，两端同一套常量）
+重力 1400、恢复系数 0.78、地面摩擦 2.5、法向静止阈值 40，另加空气阻力 0.9/s（否则水平速度只靠撞墙衰减，鱼群会横着飘很久）。
+撞墙时同向速度 > 220 再生 2 只，方向 ±14°、速度 ±12%，总数封顶。
+
+### 动作池
+`index.js` 的 `pickClip()`：从 `dsh-pet/assets/webm` 里随机抽 8 段，排除前缀 `余额- / 工作状态- / 睡觉- / 碎碎念- / 点击回应-` 以及名字含"吃""睡"的（这些套在乱弹的分身上违和）。
+
+### 自愈
+桌宠窗口不足 35% 在屏幕内时，用 dsh-pet 自己的 `POST /position` 把它拉回主屏中央（`index.js` 的 `maybeRescue`）。鉴权走 `webserver/entry-url` 事件换 cookie。
+
+### 设置页注册（`client.js`）
+```js
+ctx.slots.inject('settings.section', function* () {
+  yield ctx.slots.register({ name: 'settings.section', id: 'pet-split', order: 35, label: () => '小肥鱼分裂' }, Panel);
+});
+```
+面板是纯 React（`factory(require)` 里 `require('react')`），保存走 `POST /dsh-pet-split/tuning`。
+
+---
+
+## 七、待办 / 可改进
+
+1. **侧边栏图标**：现在是 DSH 默认图标。dsh-pet 的做法是在 DOM 层打 `data-*` 标记 + `::before` mask 换字形（`dsh-pet/src/client/nav-icon.ts`），可以照抄思路，注意它要先展开 `<use>` sprite 引用。
+2. **两套渲染代码重复**：`runtime/overlay.js`（桌面 canvas）与 `client.js` 里的物理部分逻辑几乎一样，可以抽成一份内联共享源码（当前为了"改一端不炸另一端"故意分开，接手的自己权衡）。
+3. **多宠物**：网页端只取第一个 `.dsh-pet-root`；桌面端按窗口句柄逐只跟踪（已支持多只）。
+4. **性能**：同时最多 14 只 × 8 路视频解码，低配机器可能掉帧；`absoluteWidth` 调小或上限调低可缓解。
+5. **设置页的滑块**目前每次拖动都会 POST（250ms 防抖），如果嫌日志吵可以只在 `pointerup` 保存。
+
+---
+
+## 八、不要做的事
+
+- ❌ 不要改 `node_modules/dsh-pet/` 里任何文件（用户明确要求保留更新能力）。
+- ❌ 不要用 `webServer.tapIndex` 指望影响桌面应用（坑 6）。
+- ❌ 不要在 `windowwatch.ps1` 里写中文（坑 2）。
+- ❌ 不要用 stdin 给 Electron 传指令（坑 3）。
+- ❌ 不要在贴地分支里清 `restSince`（坑 9）。
+- ❌ 不要一把 `Stop-Process` 掉所有 `powershell` 进程（会连带影响宿主自己的子进程；要停监视器就停插件，或按命令行精确匹配 `windowwatch.ps1`）。

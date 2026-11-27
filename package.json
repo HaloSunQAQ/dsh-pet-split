@@ -1,0 +1,50 @@
+{
+  "name": "dsh-pet-split",
+  "version": "0.4.0",
+  "description": "小肥鱼撞墙反弹时分裂出幻影分身，静止后慢慢散去。不改动 dsh-pet 本体，桌面窗口与网页宠物都支持。",
+  "type": "module",
+  "license": "MIT",
+  "author": "halosunqaq",
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "deepseek-harness",
+    "decoration",
+    "desktop-pet",
+    "physics"
+  ],
+  "homepage": "https://github.com/halosunqaq/dsh-pet-split#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/halosunqaq/dsh-pet-split.git"
+  },
+  "bugs": {
+    "url": "https://github.com/halosunqaq/dsh-pet-split/issues"
+  },
+  "engines": {
+    "dsh": ">=0.2.0 <0.3.0-0 || >=0.2.3-alpha.0 <0.3.0-0"
+  },
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "cordis.patch.yml",
+    "runtime",
+    "locale/*.json",
+    "docs",
+    "icon.svg"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web"
+    }
+  }
+}

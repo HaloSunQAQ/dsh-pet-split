@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Pet split",
+    "description": "The desktop pet splits phantom copies whenever it bounces off a wall, and the copies fade out once everything comes to rest. A standalone plugin that leaves dsh-pet untouched."
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "name": "dsh-pet-split-runtime",
+  "private": true,
+  "version": "0.1.0",
+  "description": "影子层的 Electron 主进程与渲染页；独立成 CommonJS 作用域，避免被插件根 package.json 的 type: module 影响。",
+  "main": "main.js"
+}

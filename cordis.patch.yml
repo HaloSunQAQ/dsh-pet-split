@@ -1,0 +1,4 @@
+- insert:
+    - id: dsh-pet-split
+      name: 'dsh-pet-split'
+      config: {}
