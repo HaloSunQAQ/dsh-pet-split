@@ -1,0 +1,52 @@
+{
+  "format": 1,
+  "title": {
+    "en": "dsh-pet-split",
+    "zh": "小肥鱼分裂"
+  },
+  "description": {
+    "en": "Phantom copies of the dsh-pet desktop pet, split off on every bounce.",
+    "zh": "dsh-pet 桌宠撞墙反弹时分裂出幻影分身，停稳后慢慢散去。"
+  },
+  "plugins": [
+    {
+      "name": "dsh-pet-split",
+      "title": {
+        "en": "Pet split",
+        "zh": "小肥鱼分裂"
+      },
+      "description": {
+        "en": "The desktop pet splits phantom copies whenever it bounces off a wall, and the copies fade out once everything comes to rest. Leaves dsh-pet untouched.",
+        "zh": "小肥鱼撞墙反弹时分裂出幻影分身，越弹越多，静止后慢慢散去。不改动 dsh-pet 本体。"
+      },
+      "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCIgcm9sZT0iaW1nIiBhcmlhLWxhYmVsPSLlsI/ogqXpsbzliIboo4IiPgogIDxkZWZzPgogICAgPGxpbmVhckdyYWRpZW50IGlkPSJnIiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMSI+CiAgICAgIDxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iIzdmYzRlZiIgLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjM2Y3ZmI4IiAvPgogICAgPC9saW5lYXJHcmFkaWVudD4KICA8L2RlZnM+CiAgPHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByeD0iMTQiIGZpbGw9IiMwZjFhMjYiIC8+CiAgPHBhdGggZD0iTTM4IDI2YzAgNi02IDExLTEzLjUgMTFTMTEgMzIgMTEgMjZzNi0xMSAxMy41LTExUzM4IDIwIDM4IDI2WiIgZmlsbD0idXJsKCNnKSIgLz4KICA8cGF0aCBkPSJNMzggMjYgNTEgMTh2MTZMMzggMjZaIiBmaWxsPSIjOGZkMGY1IiAvPgogIDxjaXJjbGUgY3g9IjE4IiBjeT0iMjQiIHI9IjIuMiIgZmlsbD0iIzBmMWEyNiIgLz4KICA8cGF0aCBkPSJNNDAgNDRjMCAzLjYtMy42IDYuNi04IDYuNnMtOC0zLTgtNi42IDMuNi02LjYgOC02LjYgOCAzIDggNi42WiIgZmlsbD0iIzYyYThkOCIgb3BhY2l0eT0iLjg1IiAvPgogIDxwYXRoIGQ9Ik00MCA0NCA0NyA0MHY4bC03LTRaIiBmaWxsPSIjOWRkOGY3IiBvcGFjaXR5PSIuODUiIC8+CiAgPGNpcmNsZSBjeD0iNDMiIGN5PSI0MiIgcj0iMS40IiBmaWxsPSIjMGYxYTI2IiBvcGFjaXR5PSIuOCIgLz4KICA8cGF0aCBkPSJNNDggMzBjMCAyLjYtMi42IDQuOC01LjggNC44UzM2LjQgMzIuNiAzNi40IDMwczIuNi00LjggNS44LTQuOFM0OCAyNy40IDQ4IDMwWiIgZmlsbD0iIzlkZDhmNyIgb3BhY2l0eT0iLjciIC8+Cjwvc3ZnPgo=",
+      "author": "halosunqaq",
+      "homepage": "https://github.com/halosunqaq/dsh-pet-split#readme",
+      "repository": {
+        "url": "https://github.com/halosunqaq/dsh-pet-split"
+      },
+      "metadata": {
+        "keywords": [
+          "desktop pet",
+          "dsh-pet",
+          "physics",
+          "decoration"
+        ]
+      },
+      "versions": [
+        {
+          "version": "0.4.0",
+          "publishTimestamp": 1795785069,
+          "source": {
+            "type": "git",
+            "url": "https://github.com/halosunqaq/dsh-pet-split",
+            "commit": "b3b9a5e100d6a6671f0a9aa7af1a2726b4b5ca32"
+          },
+          "engines": {
+            "dsh": ">=0.2.0 <0.3.0-0 || >=0.2.3-alpha.0 <0.3.0-0"
+          }
+        }
+      ]
+    }
+  ]
+}
