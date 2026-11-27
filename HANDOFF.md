@@ -254,3 +254,16 @@ description:
 ```
 
 硬门槛：仓库创建满 1 天（CI 自动查）、`package.json` 声明 `dsh.bundle`、仓库带 `dsh-plugin` 话题、描述属实且无营销词。仓库已被收录过的条目不要再改别人的。
+
+**已准备好的分支**（2026-11-27 建，等仓库满 1 天再开 PR）：
+
+- fork：`HaloSunQAQ/awesome-dsh-plugin`
+- 分支：`add-dsh-pet-split`，文件 `data/plugins/HaloSunQAQ__dsh-pet-split.yml`（文件名必须等于 `slugFor(url)`，大小写要和 url 一致）
+- 开 PR（仓库 `HaloSunQAQ/dsh-pet-split` 创建于 2026-11-27 21:34，满 24 小时后再跑）：
+
+```sh
+gh pr create --repo awesome-dsh-plugin/awesome-dsh-plugin \
+  --head HaloSunQAQ:add-dsh-pet-split --base main \
+  --title "Add halosunqaq/dsh-pet-split (fun)" \
+  --body "dsh-pet 桌宠撞墙反弹时分裂幻影分身，停稳后散去。不改动 dsh-pet 本体。npm: dsh-pet-split@0.4.0"
+```
