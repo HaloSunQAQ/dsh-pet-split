@@ -1,7 +1,7 @@
 # 交接：dsh-pet-split（小肥鱼分裂）
 
 > 给新工作区 / 下一位接手者的说明。读完这份再动代码，能省掉这次踩过的所有坑。
-> 最后更新：2026-11-27（插件版本 0.4.0，设置页已上线并实测可用）
+> 最后更新：2026-11-30（插件版本 0.4.1：修掉网页端"必须切一次全屏才看得见分身"的画布尺寸 bug）
 
 ---
 
@@ -228,11 +228,13 @@ ctx.slots.inject('settings.section', function* () {
 | 渠道 | 地址 |
 |---|---|
 | GitHub | https://github.com/HaloSunQAQ/dsh-pet-split （public，`main`，标签 `v0.4.0`，已有 Release） |
-| npm | `dsh-pet-split@0.4.0`（`registry.npmjs.org`，MIT，无构建脚本） |
+| npm | `dsh-pet-split@0.4.1`（`registry.npmjs.org`，MIT，无构建脚本） |
 | 插件市场索引 | `https://cdn.jsdelivr.net/gh/halosunqaq/dsh-pet-split@main/index.json`（备用 raw 直链） |
 | 社区目录 | 待提 PR 到 `awesome-dsh-plugin`（仓库需满 1 天，见下） |
 
 ### 发新版本
+
+0.4.1 修的坑（写在这里免得再踩）：`client.js` 里 `state.W/H/dpr` 初始化时取的就是 `window.innerWidth/innerHeight/devicePixelRatio`，而画布像素尺寸只在"尺寸变化"时设置 → 首帧尺寸没变，那段永远不跑，`<canvas>` 停在默认 **300×150**，宠物贴在右边（x≈1000）时分身全画在画布外；切一次全屏触发尺寸变化才恢复。现在用 `state.sized` 保证首帧一定落盘，日志里有 `网页端ping: canvas {…}` 可核对 `bw/bh` 与 `cw/ch`。
 
 1. 改 `package.json` 的 `version`，`git commit`，打标签 `vX.Y.Z` 并推送。
 2. `npm stage publish --access public` 拿到 stage id；等 `npm stage list --json` 里该条状态从 `validating` 变成 `staged`。

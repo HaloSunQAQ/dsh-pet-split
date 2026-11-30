@@ -1,6 +1,6 @@
 {
   "name": "dsh-pet-split",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "小肥鱼撞墙反弹时分裂出幻影分身，静止后慢慢散去。不改动 dsh-pet 本体，桌面窗口与网页宠物都支持。",
   "type": "module",
   "license": "MIT",
