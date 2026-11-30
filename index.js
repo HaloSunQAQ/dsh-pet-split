@@ -420,6 +420,8 @@ function startLayer(ctx) {
       ctx.webServer.register({
         kind: 'exact',
         path: '/dsh-pet-split/clips',
+        // 显式要求宿主已认证的连接：默认值虽然是 required，但明写出来才不怕宿主版本变默认语义。
+        auth: 'required',
         handler: (req, res) => {
           res.writeHead(200, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' });
           // 每次请求现读 tuning：改完文件网页端下一拍（30 秒内）就吃到新参数。
@@ -444,6 +446,7 @@ function startLayer(ctx) {
       ctx.webServer.register({
         kind: 'exact',
         path: '/dsh-pet-split/tuning',
+        auth: 'required',
         handler: (req, res) => {
           const json = (obj) => {
             res.writeHead(200, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' });
@@ -489,6 +492,7 @@ function startLayer(ctx) {
       ctx.webServer.register({
         kind: 'exact',
         path: '/dsh-pet-split/client-log',
+        auth: 'required',
         handler: (req, res) => {
           let body = '';
           req.on('data', (chunk) => {
@@ -511,6 +515,7 @@ function startLayer(ctx) {
       ctx.webServer.register({
         kind: 'exact',
         path: '/dsh-pet-split/ping',
+        auth: 'required',
         handler: (req, res) => {
           try {
             const u = new URL(req.url || '/', 'http://localhost');
@@ -533,6 +538,7 @@ function startLayer(ctx) {
       ctx.webServer.register({
         kind: 'exact',
         path: '/dsh-pet-split/page.js',
+        auth: 'required',
         handler: (req, res) => {
           log(`page.js 被请求（referer=${String(req.headers.referer || '无').slice(0, 60)}）`);
           readFile(join(RUNTIME, 'web.js'), 'utf8', (err, text) => {

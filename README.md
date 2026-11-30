@@ -11,7 +11,7 @@
 
 | 项目 | 要求 |
 |---|---|
-| DSH | 已在 `0.2.3-alpha.2` 上验证；`engines.dsh` 声明 `>=0.2.0 <0.3.0-0 || >=0.2.3-alpha.0 <0.3.0-0` |
+| DSH | 已在 `0.2.3-alpha.2` 上验证；`engines.dsh` 声明 `>=0.2.3-alpha.0 <0.3.0-0` |
 | dsh-pet | 已安装并启用（本插件不代装） |
 | 平台 | **Windows**。桌面分身依赖 user32 窗口轨迹；网页分身在任意平台的 DSH Web 页面可用 |
 | 观察能力 | 插件带 `settings.section` 设置分区与 `client` 模块 |
@@ -105,6 +105,13 @@ dsh plugin --profile desktop add "git+https://github.com/halosunqaq/dsh-pet-spli
 - `设置页保存：{…}` —— 设置面板写入。
 
 改完代码怎么生效：`index.js` / `runtime/*`（不含 `client.js`）在插件页关再开；`client.js` 要重启 DSH。
+
+## 安全
+
+- 只注册 5 条本地 HTTP 路由：`/dsh-pet-split/clips`（读素材与尺寸）、`/dsh-pet-split/tuning`（读写参数）、`/dsh-pet-split/ping` 与 `/dsh-pet-split/client-log`（自诊断）、`/dsh-pet-split/page.js`（纯浏览器场景的注入脚本）。**每条都显式声明 `auth: 'required'`**，宿主只放行已认证的连接，浏览器里打开的第三方网页调用这些路由会被拒。
+- 不向任何外部地址发送数据：素材路径、日志、设置值都只在本机读写。
+- `engines.dsh` 限定 `>=0.2.3-alpha.0 <0.3.0-0` —— 路由的 `auth` 准入策略依赖这个宿主版本起的连接服务，低版本不装。
+- 安装后本插件与 DSH 同权限运行（可读写本机文件），这是 DSH 插件的通用前提。
 
 ## 开发
 

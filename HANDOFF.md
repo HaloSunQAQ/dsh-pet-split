@@ -1,7 +1,7 @@
 # 交接：dsh-pet-split（小肥鱼分裂）
 
 > 给新工作区 / 下一位接手者的说明。读完这份再动代码，能省掉这次踩过的所有坑。
-> 最后更新：2026-11-30（插件版本 0.4.1：修掉网页端"必须切一次全屏才看得见分身"的画布尺寸 bug）
+> 最后更新：2026-11-30（插件版本 0.4.2：HTTP 路由显式 `auth: 'required'`、`engines.dsh` 收紧到 `>=0.2.3-alpha.0`；0.4.1 修了"必须切一次全屏才看得见分身"的画布尺寸 bug）
 
 ---
 
@@ -228,11 +228,13 @@ ctx.slots.inject('settings.section', function* () {
 | 渠道 | 地址 |
 |---|---|
 | GitHub | https://github.com/HaloSunQAQ/dsh-pet-split （public，`main`，标签 `v0.4.0`，已有 Release） |
-| npm | `dsh-pet-split@0.4.1`（`registry.npmjs.org`，MIT，无构建脚本） |
+| npm | `dsh-pet-split@0.4.2`（`registry.npmjs.org`，MIT，无构建脚本） |
 | 插件市场索引 | `https://cdn.jsdelivr.net/gh/halosunqaq/dsh-pet-split@main/index.json`（备用 raw 直链） |
 | 社区目录 | 待提 PR 到 `awesome-dsh-plugin`（仓库需满 1 天，见下） |
 
 ### 发新版本
+
+0.4.2 按 awesome-dsh-plugin 维护者的意见加固：五条路由全部显式 `auth: 'required'`（宿主 `WebRoute.auth`，默认虽是 required，但维护者静态扫描看不到显式声明），`engines.dsh` 收紧成 `>=0.2.3-alpha.0 <0.3.0-0`（`auth` 准入依赖这个版本的连接服务）。改了这两处后，要同步更新市集条目里"路由未鉴权"的说明。
 
 0.4.1 修的坑（写在这里免得再踩）：`client.js` 里 `state.W/H/dpr` 初始化时取的就是 `window.innerWidth/innerHeight/devicePixelRatio`，而画布像素尺寸只在"尺寸变化"时设置 → 首帧尺寸没变，那段永远不跑，`<canvas>` 停在默认 **300×150**，宠物贴在右边（x≈1000）时分身全画在画布外；切一次全屏触发尺寸变化才恢复。现在用 `state.sized` 保证首帧一定落盘，日志里有 `网页端ping: canvas {…}` 可核对 `bw/bh` 与 `cw/ch`。
 
