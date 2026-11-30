@@ -279,12 +279,29 @@ window.__ModuleLoader__.load({
           tracker: { prev: null, dirX: 0, dirY: 0, dispX: 0, dispY: 0, lastX: 0, lastY: 0 },
         };
 
+        /**
+         * 画布坐标系的视口大小。
+         * 桌面壳刚创建窗口时 body 的布局宽度可能和 innerWidth 不一致（宿主自己还会改缩放），
+         * 优先用 documentElement 的可见区，避免分身被 clamp 到看不见的地方。
+         */
+        function viewportSize() {
+          const de = document.documentElement;
+          const w = de && de.clientWidth > 0 ? de.clientWidth : window.innerWidth;
+          const h = de && de.clientHeight > 0 ? de.clientHeight : window.innerHeight;
+          return { w: Math.max(1, Math.round(w)), h: Math.max(1, Math.round(h)) };
+        }
+
         function mountCanvas() {
-          if (state.canvas && document.body.contains(state.canvas)) return;
+          if (state.canvas && state.canvas.isConnected) {
+            // 宿主重渲染会调整 body 子节点顺序，画布要一直留在最后（最上层）
+            if (state.canvas.parentNode !== document.body || document.body.lastElementChild !== state.canvas) {
+              document.body.appendChild(state.canvas);
+            }
+            return;
+          }
           const canvas = document.createElement('canvas');
           canvas.setAttribute('aria-hidden', 'true');
-          canvas.style.cssText =
-            'position:fixed;left:0;top:0;width:100vw;height:100vh;pointer-events:none;z-index:2147483000';
+          canvas.style.cssText = 'position:fixed;left:0;top:0;pointer-events:none;z-index:2147483000';
           document.body.appendChild(canvas);
           state.canvas = canvas;
           state.ctx = canvas.getContext('2d');
@@ -535,7 +552,12 @@ window.__ModuleLoader__.load({
           }
           const r = el.getBoundingClientRect();
           if (!(r.width > 0) || !(r.height > 0)) return;
-          report('found-pet-root', { w: Math.round(r.width), h: Math.round(r.height) });
+          report('found-pet-root', {
+            w: Math.round(r.width),
+            h: Math.round(r.height),
+            x: Math.round(r.left),
+            y: Math.round(r.top),
+          });
           feedCenter(r.left + r.width / 2, r.top + r.height / 2, r.width, performance.now());
         }
 
@@ -543,10 +565,11 @@ window.__ModuleLoader__.load({
         function frame(now) {
           const dt = clamp((now - last) / 1000, 0, MAX_STEP_DT);
           last = now;
-          const w = Math.max(1, window.innerWidth);
-          const h = Math.max(1, window.innerHeight);
+          const w = viewportSize().w;
+          const h = viewportSize().h;
           const dpr = window.devicePixelRatio || 1;
-          if (w !== state.W || h !== state.H || dpr !== state.dpr || !state.canvas) {
+          const detached = !state.canvas || !state.canvas.isConnected;
+          if (w !== state.W || h !== state.H || dpr !== state.dpr || detached) {
             state.W = w;
             state.H = h;
             state.dpr = dpr;
@@ -554,6 +577,9 @@ window.__ModuleLoader__.load({
             if (state.canvas) {
               state.canvas.width = Math.round(w * dpr);
               state.canvas.height = Math.round(h * dpr);
+              // 显式写 px：桌面壳里 100vw/100vh 有时和实际可视区对不上，会把分身画到窗口外
+              state.canvas.style.width = `${w}px`;
+              state.canvas.style.height = `${h}px`;
               state.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
             }
           }
@@ -566,6 +592,19 @@ window.__ModuleLoader__.load({
 
         mountCanvas();
         report('loaded');
+        // 自诊断：桌面壳里视口来源可能不一致（innerWidth / clientWidth / visualViewport），
+        // 画布与分身坐标都按这里记的数算，出现「分身跑到看不见的地方」时先看这一行。
+        const vv = window.visualViewport;
+        report('viewport', {
+          iw: window.innerWidth,
+          ih: window.innerHeight,
+          dw: document.documentElement.clientWidth,
+          dh: document.documentElement.clientHeight,
+          dpr: Math.round((window.devicePixelRatio || 1) * 100) / 100,
+          vw: vv ? Math.round(vv.width) : 0,
+          vh: vv ? Math.round(vv.height) : 0,
+          vs: vv ? Math.round(vv.scale * 100) / 100 : 0,
+        });
 
         /** 应用宿主下发的尺寸参数。 */
         function applyTuning(data) {
