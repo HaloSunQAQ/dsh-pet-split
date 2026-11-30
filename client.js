@@ -260,7 +260,7 @@ window.__ModuleLoader__.load({
           try {
             const img = new Image();
             img.src = `/dsh-pet-split/ping?tag=${encodeURIComponent(tag)}&x=${Date.now()}&extra=${encodeURIComponent(
-              extra === undefined ? '' : JSON.stringify(extra).slice(0, 120),
+              extra === undefined ? '' : JSON.stringify(extra).slice(0, 400),
             )}`;
           } catch {
             /* 拿不到宿主也不要紧 */
@@ -275,6 +275,8 @@ window.__ModuleLoader__.load({
           W: Math.max(1, window.innerWidth),
           H: Math.max(1, window.innerHeight),
           dpr: window.devicePixelRatio || 1,
+          /** 画布像素尺寸是否已经按当前视口落过盘（canvas 默认只有 300×150）。 */
+          sized: false,
           clipAspect: 16 / 9,
           tracker: { prev: null, dirX: 0, dirY: 0, dispX: 0, dispY: 0, lastX: 0, lastY: 0 },
         };
@@ -569,7 +571,9 @@ window.__ModuleLoader__.load({
           const h = viewportSize().h;
           const dpr = window.devicePixelRatio || 1;
           const detached = !state.canvas || !state.canvas.isConnected;
-          if (w !== state.W || h !== state.H || dpr !== state.dpr || detached) {
+          // 必须带 !state.sized：初始 state 用的就是当时的视口，尺寸没变的话下面这段从没跑过，
+          // canvas 就一直是默认的 300×150，画在 x≈1000 的分身全在画布外（切全屏才对得上）。
+          if (w !== state.W || h !== state.H || dpr !== state.dpr || detached || !state.sized) {
             state.W = w;
             state.H = h;
             state.dpr = dpr;
@@ -581,6 +585,17 @@ window.__ModuleLoader__.load({
               state.canvas.style.width = `${w}px`;
               state.canvas.style.height = `${h}px`;
               state.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+              state.sized = true;
+              const rect = state.canvas.getBoundingClientRect();
+              report('canvas', {
+                bw: state.canvas.width,
+                bh: state.canvas.height,
+                cw: Math.round(rect.width),
+                ch: Math.round(rect.height),
+                w,
+                h,
+                dpr,
+              });
             }
           }
           watch();
