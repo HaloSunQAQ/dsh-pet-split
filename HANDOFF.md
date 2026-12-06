@@ -1,7 +1,7 @@
 # 交接：dsh-pet-split（小肥鱼分裂）
 
 > 给新工作区 / 下一位接手者的说明。读完这份再动代码，能省掉这次踩过的所有坑。
-> 最后更新：2026-11-30（插件版本 0.4.2：HTTP 路由显式 `auth: 'required'`、`engines.dsh` 收紧到 `>=0.2.3-alpha.0`；0.4.1 修了"必须切一次全屏才看得见分身"的画布尺寸 bug）
+> 最后更新：2026-12-06（在 DSH `0.2.3-alpha.4` + dsh-pet `0.4.12` 上复验通过：宿主路由、设置分区、桌面分裂均正常；插件版本 0.4.2）
 
 ---
 
@@ -271,3 +271,16 @@ gh pr create --repo awesome-dsh-plugin/awesome-dsh-plugin \
   --title "Add halosunqaq/dsh-pet-split (fun)" \
   --body "dsh-pet 桌宠撞墙反弹时分裂幻影分身，停稳后散去。不改动 dsh-pet 本体。npm: dsh-pet-split@0.4.0"
 ```
+
+（该 PR 已于 2026-11-30 合并为 #19784；条目描述里的鉴权披露由 #19957 更新。）
+
+### 兼容性记录
+
+复验口径：宿主插件启动 + 桌宠撞墙有 `反弹触发 spawn` 日志 + 页面里有 `网页端ping: canvas/viewport` + `settings.section` 里 `pet-split` 处于 active。
+
+| 日期 | DSH | dsh-pet | 结果 |
+|---|---|---|---|
+| 2026-11-27 | 0.2.3-alpha.2 | 0.4.9 | 首发验证 |
+| 2026-12-06 | 0.2.3-alpha.4 | 0.4.12 | ✅ 宿主路由 401/放行正常、`settings.section` 的 `pet-split` active、桌面分裂有日志；`/position` 语义未变。网页分身当次无法验证：dsh-pet 配置为 `display: "desktop"`，页面里没有 `.dsh-pet-root` |
+
+已知不兼容点：`engines.dsh` 为 `>=0.2.3-alpha.0 <0.3.0-0`，0.3.x 起会被宿主拒绝安装，需要重新评估 `WebRoute.auth` 等接口后放开。

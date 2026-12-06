@@ -11,7 +11,7 @@
 
 | 项目 | 要求 |
 |---|---|
-| DSH | 已在 `0.2.3-alpha.2` 上验证；`engines.dsh` 声明 `>=0.2.3-alpha.0 <0.3.0-0` |
+| DSH | 已在 `0.2.3-alpha.2` 与 `0.2.3-alpha.4` 上验证；`engines.dsh` 声明 `>=0.2.3-alpha.0 <0.3.0-0` |
 | dsh-pet | 已安装并启用（本插件不代装） |
 | 平台 | **Windows**。桌面分身依赖 user32 窗口轨迹；网页分身在任意平台的 DSH Web 页面可用 |
 | 观察能力 | 插件带 `settings.section` 设置分区与 `client` 模块 |
