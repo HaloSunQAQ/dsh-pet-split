@@ -22,7 +22,7 @@
   const AIR_DRAG = 0.9; // 1/s：水平空气阻力，避免分身横着飘十几秒
 
   // ---- 分裂与消散规则（可被 config.limits 覆盖） ----
-  let MAX_FISH = 14;
+  let MAX_FISH = 6;
   let SPLIT_PER_BOUNCE = 2;
   const SPLIT_MIN_SPEED = 220;
   const SPEED_JITTER = 0.12;
@@ -203,12 +203,15 @@
       if (grounded) f.vx *= Math.max(0, 1 - GROUND_FRICTION * dt);
       if (grounded && Math.abs(f.vy) < REST_NORMAL) f.vy = 0;
 
-      // 静止判定不再要求「贴地」：用位移 + 速度双条件，贴边悬停的也能正常消失
+      // 静止判定：贴地时只按速度算。重力每帧把 y 推过地面再被拉回，每帧位移是 GRAVITY*dt²，
+      // 帧率低于约 48fps 就超过 0.6px 的位移门槛，restSince 会被每帧清零 —— 表现为「5 秒消散失效」。
       const moved = Math.hypot(f.x - f.px, f.y - f.py);
-      const resting = moved < 0.6 && Math.abs(f.vx) < REST_TANGENT && Math.abs(f.vy) < REST_NORMAL;
+      const slow = Math.abs(f.vx) < REST_TANGENT && Math.abs(f.vy) < REST_NORMAL;
+      const resting = slow && (grounded || moved < 0.6);
       if (resting) {
-        f.restSince += dt * 1000;
-        if (f.restSince >= REST_DELAY_MS + f.phase * 400) f.fadeStart = now;
+        // 计时用墙钟时间（不是累加 dt），低帧率下 5 秒也不会被拉长
+        if (!f.restSince) f.restSince = now;
+        if (now - f.restSince >= REST_DELAY_MS + f.phase * 400) f.fadeStart = now;
       } else {
         f.restSince = 0;
       }

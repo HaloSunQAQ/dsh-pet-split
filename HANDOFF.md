@@ -114,6 +114,10 @@ Remove-Item "$env:APPDATA\@deepseek-ai\dsh-desktop\Cache","$env:APPDATA\@deepsee
 ### 10. 只清 `Cache` 不一定够
 DSH 桌面应用的用户数据在 `%APPDATA%\@deepseek-ai\dsh-desktop\`（不是 `%APPDATA%\DeepSeek Harness`）。
 
+### 11. 静止计时不能依赖「每帧位移」（帧率低于约 48fps 就失效）
+贴地时重力每帧把 `y` 推过地面、下一帧再被拉回，每帧位移是 `GRAVITY × dt²`：`dt = 0.021s`（约 48fps）时就已经超过 0.6px 的位移门槛，`restSince` 被每帧清零 → 分身永远攒不满 5 秒，表现成「消散失效 / 时间变长」。核显 + 14 只分身解码时最容易触发。
+→ 贴地只按速度（`|vx| < REST_TANGENT && |vy| < REST_NORMAL`）判定静止；消散计时改成墙钟时间戳（`now - restSince`），不再累加 `dt`。默认上限同时从 14 降到 6，按核显定档。
+
 ---
 
 ## 五、日常操作
@@ -152,7 +156,7 @@ dsh plugin --profile desktop add "git+https://github.com/halosunqaq/dsh-pet-spli
 
 ```json
 { "desktopScale": 0.42, "webScale": 0.8, "absoluteWidth": 0,
-  "maxFish": 14, "spawnPerBounce": 2, "restDelayMs": 5000, "fadeMs": 1200 }
+  "maxFish": 6, "spawnPerBounce": 2, "restDelayMs": 5000, "fadeMs": 1200 }
 ```
 
 ### 日志（排错只看这一份）
@@ -207,7 +211,7 @@ ctx.slots.inject('settings.section', function* () {
 1. **侧边栏图标**：现在是 DSH 默认图标。dsh-pet 的做法是在 DOM 层打 `data-*` 标记 + `::before` mask 换字形（`dsh-pet/src/client/nav-icon.ts`），可以照抄思路，注意它要先展开 `<use>` sprite 引用。
 2. **两套渲染代码重复**：`runtime/overlay.js`（桌面 canvas）与 `client.js` 里的物理部分逻辑几乎一样，可以抽成一份内联共享源码（当前为了"改一端不炸另一端"故意分开，接手的自己权衡）。
 3. **多宠物**：网页端只取第一个 `.dsh-pet-root`；桌面端按窗口句柄逐只跟踪（已支持多只）。
-4. **性能**：同时最多 14 只 × 8 路视频解码，低配机器可能掉帧；`absoluteWidth` 调小或上限调低可缓解。
+4. **性能**：默认上限 6 只（核显），每只一路视频解码；独显可调高。上限调高后核显会掉帧，"5 秒消散"也会显得更慢。
 5. **设置页的滑块**目前每次拖动都会 POST（250ms 防抖），如果嫌日志吵可以只在 `pointerup` 保存。
 
 ---

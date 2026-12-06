@@ -41,7 +41,7 @@ const DEFAULT_TUNING = {
   /** > 0 时两端都用这个绝对像素宽，忽略上面两个比例；0 = 按比例自适应。 */
   absoluteWidth: 0,
   /** 同屏分身总数上限。 */
-  maxFish: 14,
+  maxFish: 6,
   /** 每次撞墙生成几只。 */
   spawnPerBounce: 2,
   /** 静止多久开始消散（毫秒）。 */

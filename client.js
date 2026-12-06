@@ -20,7 +20,7 @@ window.__ModuleLoader__.load({
       desktopScale: 0.42,
       webScale: 0.8,
       absoluteWidth: 0,
-      maxFish: 14,
+      maxFish: 6,
       spawnPerBounce: 2,
       restDelayMs: 5000,
       fadeMs: 1200,
@@ -232,7 +232,7 @@ window.__ModuleLoader__.load({
         const MAX_STEP_DT = 0.05;
 
         // ---- 分裂与消散规则（可被设置页覆盖） ----
-        let MAX_FISH = 14;
+        let MAX_FISH = 6;
         let SPLIT_PER_BOUNCE = 2;
         let SPLIT_MIN_SPEED = 220;
         const SPEED_JITTER = 0.12;
@@ -440,10 +440,13 @@ window.__ModuleLoader__.load({
             if (grounded) f.vx *= Math.max(0, 1 - GROUND_FRICTION * dt);
             if (grounded && Math.abs(f.vy) < REST_NORMAL) f.vy = 0;
 
+            // 贴地时位移与帧率相关（重力每帧把 y 推过地面），只按速度判定；计时用墙钟
             const moved = Math.hypot(f.x - f.px, f.y - f.py);
-            if (moved < 0.6 && Math.abs(f.vx) < REST_TANGENT && Math.abs(f.vy) < REST_NORMAL) {
-              f.restSince += dt * 1000;
-              if (f.restSince >= REST_DELAY_MS + f.phase * 400) f.fadeStart = now;
+            const slow = Math.abs(f.vx) < REST_TANGENT && Math.abs(f.vy) < REST_NORMAL;
+            const resting = slow && (grounded || moved < 0.6);
+            if (resting) {
+              if (!f.restSince) f.restSince = now;
+              if (now - f.restSince >= REST_DELAY_MS + f.phase * 400) f.fadeStart = now;
             } else {
               f.restSince = 0;
             }
