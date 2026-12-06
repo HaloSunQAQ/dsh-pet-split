@@ -31,6 +31,28 @@
   let FADE_MS = 1200;
   const GOLDEN_FADE = 0.42;
 
+  /** 回正缓动的响应（Hz），与 dsh-pet 的 TILT_RECOVER_HZ 一致。 */
+  const TILT_RECOVER_HZ = 18;
+
+  /**
+   * 头朝速度向量的身体角度（度）：直立 = 0，顺时针为正。
+   * 与 dsh-pet `shared/physics/tilt.ts` 的 flightTiltDeg 同口径（屏幕 y 向下、直立时头朝 -90°，故补 90°）。
+   */
+  function flightTiltDeg(vx, vy) {
+    if (vx === 0 && vy === 0) return 0;
+    let deg = (Math.atan2(vy, vx) * 180) / Math.PI + 90;
+    while (deg > 180) deg -= 360;
+    while (deg <= -180) deg += 360;
+    return deg;
+  }
+
+  /** 落定后回正用的指数平滑（只有回正缓动，飞行段严格贴速度向量）。 */
+  function easeTiltDeg(cur, target, dt) {
+    const alpha = 1 - Math.exp(-TILT_RECOVER_HZ * Math.max(0, dt));
+    const next = cur + (target - cur) * alpha;
+    return Math.abs(next - target) < 0.05 ? target : next;
+  }
+
   const canvas = document.getElementById('stage');
   const ctx = canvas.getContext('2d', { alpha: true });
 
@@ -119,6 +141,8 @@
       fadeStart: 0,
       phase: Math.random() * GOLDEN_FADE,
       clip: pickClip(),
+      /** 当前身体角度（度），飞行中头朝速度向量，静止后缓动回直立。 */
+      tilt: 0,
     };
   }
 
@@ -151,6 +175,7 @@
       if (f.fadeStart > 0) {
         const u = clamp((now - f.fadeStart) / FADE_MS, 0, 1);
         f.alpha = 1 - u;
+        f.tilt = easeTiltDeg(f.tilt || 0, 0, dt);
         f.y -= 14 * dt;
         f.w *= 1 - 0.18 * dt;
         f.h = f.w / (clipAspect || 16 / 9);
@@ -209,10 +234,12 @@
       const slow = Math.abs(f.vx) < REST_TANGENT && Math.abs(f.vy) < REST_NORMAL;
       const resting = slow && (grounded || moved < 0.6);
       if (resting) {
+        f.tilt = easeTiltDeg(f.tilt || 0, 0, dt);
         // 计时用墙钟时间（不是累加 dt），低帧率下 5 秒也不会被拉长
         if (!f.restSince) f.restSince = now;
         if (now - f.restSince >= REST_DELAY_MS + f.phase * 400) f.fadeStart = now;
       } else {
+        f.tilt = flightTiltDeg(f.vx, f.vy);
         f.restSince = 0;
       }
     }
@@ -230,8 +257,9 @@
       ctx.save();
       ctx.globalAlpha = clamp(f.alpha, 0, 1);
       ctx.translate(cx, cy);
+      // 先按屏幕空间旋转（头朝飞行方向），再镜像朝向；与 dsh-pet petTransform 的 rotate → scaleX(-1) 顺序一致
+      if (f.tilt) ctx.rotate((f.tilt * Math.PI) / 180);
       if (f.vx > 0) ctx.scale(-1, 1);
-      ctx.rotate(clamp(f.vy * 0.00016, -0.16, 0.16));
       if (clip && clip.ready) {
         ctx.drawImage(clip.video, -w / 2, -h / 2, w, h);
       } else {

@@ -241,6 +241,25 @@ window.__ModuleLoader__.load({
         let FADE_MS = 1200;
         const GOLDEN_FADE = 0.42;
 
+        /** 回正缓动的响应（Hz），与 dsh-pet 的 TILT_RECOVER_HZ 一致。 */
+        const TILT_RECOVER_HZ = 18;
+
+        /** 头朝速度向量的身体角度（度）：直立 = 0，顺时针为正；口径同 dsh-pet 的 flightTiltDeg。 */
+        function flightTiltDeg(vx, vy) {
+          if (vx === 0 && vy === 0) return 0;
+          let deg = (Math.atan2(vy, vx) * 180) / Math.PI + 90;
+          while (deg > 180) deg -= 360;
+          while (deg <= -180) deg += 360;
+          return deg;
+        }
+
+        /** 落定后回正用的指数平滑。 */
+        function easeTiltDeg(cur, target, dt) {
+          const alpha = 1 - Math.exp(-TILT_RECOVER_HZ * Math.max(0, dt));
+          const next = cur + (target - cur) * alpha;
+          return Math.abs(next - target) < 0.05 ? target : next;
+        }
+
         const SPEED_MIN_DETECT = 400;
         const DISP_MIN = 40;
         const COOLDOWN_MS = 180;
@@ -355,6 +374,7 @@ window.__ModuleLoader__.load({
             phase: Math.random() * GOLDEN_FADE,
             clip: pickClip(),
             facing: vx > 0 ? 1 : -1,
+            tilt: 0,
           };
         }
 
@@ -394,6 +414,7 @@ window.__ModuleLoader__.load({
             if (f.fadeStart > 0) {
               const u = clamp((now - f.fadeStart) / FADE_MS, 0, 1);
               f.alpha = 1 - u;
+              f.tilt = easeTiltDeg(f.tilt || 0, 0, dt);
               f.y -= 14 * dt;
               f.w *= 1 - 0.18 * dt;
               f.h = f.w / (state.clipAspect || 16 / 9);
@@ -445,9 +466,11 @@ window.__ModuleLoader__.load({
             const slow = Math.abs(f.vx) < REST_TANGENT && Math.abs(f.vy) < REST_NORMAL;
             const resting = slow && (grounded || moved < 0.6);
             if (resting) {
+              f.tilt = easeTiltDeg(f.tilt || 0, 0, dt);
               if (!f.restSince) f.restSince = now;
               if (now - f.restSince >= REST_DELAY_MS + f.phase * 400) f.fadeStart = now;
             } else {
+              f.tilt = flightTiltDeg(f.vx, f.vy);
               f.restSince = 0;
             }
           }
@@ -484,8 +507,9 @@ window.__ModuleLoader__.load({
             ctx.save();
             ctx.globalAlpha = clamp(f.alpha, 0, 1);
             ctx.translate(f.x + w / 2, f.y + h / 2);
+            // 先旋转到飞行方向，再按水平朝向镜像（与 dsh-pet 的 rotate → scaleX(-1) 同序）
+            if (f.tilt) ctx.rotate((f.tilt * Math.PI) / 180);
             if (f.vx > 0) ctx.scale(-1, 1);
-            ctx.rotate(clamp(f.vy * 0.00016, -0.16, 0.16));
             if (clip && clip.ready) ctx.drawImage(clip.video, -w / 2, -h / 2, w, h);
             else drawFishShape(w, h);
             ctx.restore();

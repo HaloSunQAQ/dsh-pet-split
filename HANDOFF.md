@@ -190,6 +190,8 @@ dsh plugin --profile desktop add "git+https://github.com/halosunqaq/dsh-pet-spli
 重力 1400、恢复系数 0.78、地面摩擦 2.5、法向静止阈值 40，另加空气阻力 0.9/s（否则水平速度只靠撞墙衰减，鱼群会横着飘很久）。
 撞墙时同向速度 > 220 再生 2 只，方向 ±14°、速度 ±12%，总数封顶。
 
+身体倾角（0.5.0）：飞行段严格取速度向量角度 `atan2(vy, vx) + 90°`，与 dsh-pet `src/shared/physics/tilt.ts` 的 `flightTiltDeg` 完全同口径；落定/消散时按 `TILT_RECOVER_HZ = 18` 缓动回 0。画布里的顺序必须是「先 rotate 再 scaleX(-1)」，与 dsh-pet `petTransform` 的 rotate→mirror 顺序一致，反过来旋转方向会被镜像翻掉。
+
 ### 动作池
 `index.js` 的 `pickClip()`：从 `dsh-pet/assets/webm` 里随机抽 8 段，排除前缀 `余额- / 工作状态- / 睡觉- / 碎碎念- / 点击回应-` 以及名字含"吃""睡"的（这些套在乱弹的分身上违和）。
 
