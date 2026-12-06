@@ -33,6 +33,14 @@
 
   /** 回正缓动的响应（Hz），与 dsh-pet 的 TILT_RECOVER_HZ 一致。 */
   const TILT_RECOVER_HZ = 18;
+  /** 飞行时跟随速度向量的响应（Hz）：够快才像"头朝飞行方向"，只是把跨 ±180° 的跳变走最短弧。 */
+  const TILT_FOLLOW_HZ = 18;
+  /** 低于这个速度（px/s）视为静止/滑行，缓动回直立，避免贴地时歪着。 */
+  const TILT_SPEED_MIN = 120;
+  /** 滑行停稳后先保持"躺着"的时长（ms），再开始起身——对齐宠物本体落地后的观感。 */
+  const TILT_LIE_HOLD_MS = 450;
+  /** 起身缓动的响应（Hz）：比回正慢一点，看得出"撑起来"的过程。 */
+  const TILT_GETUP_HZ = 8;
 
   /**
    * 头朝速度向量的身体角度（度）：直立 = 0，顺时针为正。
@@ -46,11 +54,11 @@
     return deg;
   }
 
-  /** 落定后回正用的指数平滑（只有回正缓动，飞行段严格贴速度向量）。 */
-  function easeTiltDeg(cur, target, dt) {
-    const alpha = 1 - Math.exp(-TILT_RECOVER_HZ * Math.max(0, dt));
-    const next = cur + (target - cur) * alpha;
-    return Math.abs(next - target) < 0.05 ? target : next;
+  /** 沿最短弧把当前角度推向目标：跨 ±180° 时不会绕一整圈。 */
+  function easeTiltDeg(cur, target, dt, hz) {
+    const delta = ((target - cur) % 360 + 540) % 360 - 180;
+    if (Math.abs(delta) < 0.05) return target;
+    return cur + delta * (1 - Math.exp(-(hz || TILT_RECOVER_HZ) * Math.max(0, dt)));
   }
 
   const canvas = document.getElementById('stage');
@@ -175,7 +183,7 @@
       if (f.fadeStart > 0) {
         const u = clamp((now - f.fadeStart) / FADE_MS, 0, 1);
         f.alpha = 1 - u;
-        f.tilt = easeTiltDeg(f.tilt || 0, 0, dt);
+        f.tilt = easeTiltDeg(f.tilt || 0, 0, dt, TILT_RECOVER_HZ);
         f.y -= 14 * dt;
         f.w *= 1 - 0.18 * dt;
         f.h = f.w / (clipAspect || 16 / 9);
@@ -186,8 +194,6 @@
       f.px = f.x;
       f.py = f.y;
       f.vy += GRAVITY * dt;
-      // 空气阻力：水平速度指数衰减，鱼群不会横着飘十几秒
-      f.vx *= Math.max(0, 1 - AIR_DRAG * dt);
       f.x += f.vx * dt;
       f.y += f.vy * dt;
 
@@ -219,13 +225,14 @@
         const impact = Math.abs(f.vy);
         f.y = Math.max(0, floor);
         f.vy = -Math.abs(f.vy) * RESTITUTION;
-        f.vx *= Math.max(0, 1 - GROUND_FRICTION * dt);
         if (impact > SPLIT_MIN_SPEED) splitFrom(f, 0, -1);
         // 注意：这里不能无条件清 restSince。贴地时每帧都会命中这个分支（重力把 y 微微推过地面），
         // 一清就永远攒不满静止时间，分身会原地一直做动作却不消失。
       }
-      // 贴地就持续摩擦（只在落地那一帧扣，弹起后再无摩擦会让鱼横向滑很久）
-      if (grounded) f.vx *= Math.max(0, 1 - GROUND_FRICTION * dt);
+      // 水平衰减只取一股：贴地走地面摩擦（2.5/s，与 dsh-pet 同值），空中才加空气阻力。
+      // 之前地面摩擦在落地分支和这里各扣一次（≈5/s）再叠 0.9/s 空气阻力，滑行衰减快 2.4 倍，
+      // 分身还没「躺下」就停了。
+      f.vx *= Math.max(0, 1 - (grounded ? GROUND_FRICTION : AIR_DRAG) * dt);
       if (grounded && Math.abs(f.vy) < REST_NORMAL) f.vy = 0;
 
       // 静止判定：贴地时只按速度算。重力每帧把 y 推过地面再被拉回，每帧位移是 GRAVITY*dt²，
@@ -234,12 +241,20 @@
       const slow = Math.abs(f.vx) < REST_TANGENT && Math.abs(f.vy) < REST_NORMAL;
       const resting = slow && (grounded || moved < 0.6);
       if (resting) {
-        f.tilt = easeTiltDeg(f.tilt || 0, 0, dt);
-        // 计时用墙钟时间（不是累加 dt），低帧率下 5 秒也不会被拉长
         if (!f.restSince) f.restSince = now;
+        // 刚停稳先躺一会儿，再缓动起身；躺的姿势就是滑行时的水平朝向
+        if (now - f.restSince > TILT_LIE_HOLD_MS) {
+          f.tilt = easeTiltDeg(f.tilt || 0, 0, dt, TILT_GETUP_HZ);
+        }
+        // 计时用墙钟时间（不是累加 dt），低帧率下 5 秒也不会被拉长
         if (now - f.restSince >= REST_DELAY_MS + f.phase * 400) f.fadeStart = now;
       } else {
-        f.tilt = flightTiltDeg(f.vx, f.vy);
+        // 严格跟随速度方向（可以朝下，和 dsh-pet 一致）；慢速滑行保持当前姿势，
+        // 交给 resting 分支的「先躺一会儿再起身」处理，避免还没停稳就站起来
+        const speed = Math.hypot(f.vx, f.vy);
+        if (speed >= TILT_SPEED_MIN) {
+          f.tilt = easeTiltDeg(f.tilt || 0, flightTiltDeg(f.vx, f.vy), dt, TILT_FOLLOW_HZ);
+        }
         f.restSince = 0;
       }
     }

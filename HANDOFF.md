@@ -118,6 +118,10 @@ DSH 桌面应用的用户数据在 `%APPDATA%\@deepseek-ai\dsh-desktop\`（不�
 贴地时重力每帧把 `y` 推过地面、下一帧再被拉回，每帧位移是 `GRAVITY × dt²`：`dt = 0.021s`（约 48fps）时就已经超过 0.6px 的位移门槛，`restSince` 被每帧清零 → 分身永远攒不满 5 秒，表现成「消散失效 / 时间变长」。核显 + 14 只分身解码时最容易触发。
 → 贴地只按速度（`|vx| < REST_TANGENT && |vy| < REST_NORMAL`）判定静止；消散计时改成墙钟时间戳（`now - restSince`），不再累加 `dt`。默认上限同时从 14 降到 6，按核显定档。
 
+### 12. 水平速度被扣了两遍（滑行很快就停，看不到"躺一会儿"）
+落地分支里扣了一次 `GROUND_FRICTION`，紧接着 `grounded` 分支又扣一次（≈5/s），再叠加每帧都生效的 `AIR_DRAG 0.9/s` —— 实际衰减约 5.9/s，是 dsh-pet 本体（2.5/s）的 2.4 倍，分身滑不到两步就停，躺姿一闪而过。
+→ 水平衰减**只取一股**：`grounded ? GROUND_FRICTION : AIR_DRAG`，落地分支不再单独扣。另外停稳后按 `TILT_LIE_HOLD_MS = 450` 保持躺姿、再按 `TILT_GETUP_HZ = 8` 起身，对齐本体。
+
 ---
 
 ## 五、日常操作
@@ -187,10 +191,10 @@ dsh plugin --profile desktop add "git+https://github.com/halosunqaq/dsh-pet-spli
 一次跳变不算（必须反向，这是有意的，滤掉拖拽抖动与漫游）。
 
 ### 分身物理（`overlay.js` / `client.js`，两端同一套常量）
-重力 1400、恢复系数 0.78、地面摩擦 2.5、法向静止阈值 40，另加空气阻力 0.9/s（否则水平速度只靠撞墙衰减，鱼群会横着飘很久）。
+重力 1400、恢复系数 0.78、地面摩擦 2.5、法向静止阈值 40；空气阻力 0.9/s **只在空中生效**（贴地时按 2.5/s 的地面摩擦滑行）。
 撞墙时同向速度 > 220 再生 2 只，方向 ±14°、速度 ±12%，总数封顶。
 
-身体倾角（0.5.0）：飞行段严格取速度向量角度 `atan2(vy, vx) + 90°`，与 dsh-pet `src/shared/physics/tilt.ts` 的 `flightTiltDeg` 完全同口径；落定/消散时按 `TILT_RECOVER_HZ = 18` 缓动回 0。画布里的顺序必须是「先 rotate 再 scaleX(-1)」，与 dsh-pet `petTransform` 的 rotate→mirror 顺序一致，反过来旋转方向会被镜像翻掉。
+身体倾角（0.5.0）：角度口径与 dsh-pet `src/shared/physics/tilt.ts` 的 `flightTiltDeg` 相同（`atan2(vy, vx) + 90°`），**允许朝下**（下落时头朝下，与宠物本体一致）。两处踩过的坑：① 不要限幅——限到几十度会变成「永远斜向上 45°」，和本体观感完全不同；② 不要累加式插值——翅膀式的缓动会越过 ±180° 绕整圈。最终做法：目标角度直接取速度方向，`easeTiltDeg` 走最短弧、`TILT_FOLLOW_HZ = 18`；速度低于 `TILT_SPEED_MIN = 120` 时**保持当前姿势**（不立刻起身），进入 resting 后先躺 `TILT_LIE_HOLD_MS = 450`，再按 `TILT_GETUP_HZ = 8` 缓动起身（宠物本体滑到底也是先躺一会儿）；消散时按 `TILT_RECOVER_HZ = 18` 回正。画布顺序必须是「先 rotate 再 scaleX(-1)」，与 dsh-pet `petTransform` 的 rotate→mirror 一致，反过来旋转方向会被镜像翻掉。
 
 ### 动作池
 `index.js` 的 `pickClip()`：从 `dsh-pet/assets/webm` 里随机抽 8 段，排除前缀 `余额- / 工作状态- / 睡觉- / 碎碎念- / 点击回应-` 以及名字含"吃""睡"的（这些套在乱弹的分身上违和）。
