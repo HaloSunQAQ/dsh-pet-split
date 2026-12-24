@@ -294,5 +294,7 @@ gh pr create --repo awesome-dsh-plugin/awesome-dsh-plugin \
 | 2026-12-06 | 0.2.3-alpha.4 | 0.4.12 | ✅ 宿主路由 401/放行正常、`settings.section` 的 `pet-split` active、桌面分裂有日志；`/position` 语义未变 |
 | 2026-12-13/14 | 0.3.0-rc.1 | 0.4.14 | ✅ `engines.dsh` 原先的 `<0.3.0-0` 会拒绝该版本，已加 0.3 分支；重装后影子层就绪（1 块显示器）、`网页端ping: found-pet-root` / `clips` 正常、三条路由未认证仍 401 |
 | 2026-12-14 夜 | 0.3.0-rc.2 | 0.4.14 | ✅ 无需改代码：rc.2 命中 `>=0.3.0-rc.0 <0.4.0-0`；进程正常启动（pid 15036）、影子层就绪、网页端 `found-pet-root` / `first-hit`、三条路由 401、`settings.section` 的 `pet-split` active |
+| 2026-12-22 | 0.3.0-rc.4 | 0.4.14 | ✅ 无需改代码（仍命中 0.3 分支）；启动正常、路由 401、`pet-split` active |
+| 2026-12-24 | 0.4.0-alpha.1 | 0.4.14 | ⚠️ 被拒（`incompatible-version`），`engines` 上界 `<0.4.0-0` 挡住了 0.4 预发布 → 0.5.2 增加 `>=0.4.0-alpha.0 <0.5.0-0`；重装后影子层就绪、网页端 `found-pet-root`、路由 401 |
 
-已知不兼容点：`engines.dsh` 为 `>=0.2.3-alpha.0 <0.3.0-0 || >=0.3.0-rc.0 <0.4.0-0`，0.4.x 起会被宿主拒绝安装，升级到 0.4 后需要重新评估 `WebRoute.auth`、`settings.section` 等接口再放开。注意 semver 的坑：**预发布版本不会命中没有同号比较符的范围**，0.3.0-rc.1 必须由 `>=0.3.0-rc.0` 这样的比较符覆盖。
+已知不兼容点：`engines.dsh` 为 `>=0.2.3-alpha.0 <0.3.0-0 || >=0.3.0-rc.0 <0.4.0-0 || >=0.4.0-alpha.0 <0.5.0-0`，0.5.x 起会被宿主拒绝安装，升级到 0.5 后需要重新评估 `WebRoute.auth`、`settings.section` 等接口再放开。注意 semver 的坑：**预发布版本不会命中没有同号比较符的范围**，`0.3.0-rc.1` 必须由 `>=0.3.0-rc.0` 覆盖、`0.4.0-alpha.1` 必须由 `>=0.4.0-alpha.0` 覆盖。核对方式：0.4.0-alpha.1 下 `webServer` 的 `register/tapIndex/WebRoute.auth` 与 `settings.section` 注册契约均未变化，属纯版本范围问题。
